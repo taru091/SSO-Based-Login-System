@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise SSO Gateway - HR</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            color: #f7f9ff;
+            font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Aptos", sans-serif;
+            background: linear-gradient(145deg, #08152f, #12305f, #162850);
+        }
+
+        .card {
+            width: min(100%, 860px);
+            padding: 32px;
+            border-radius: 26px;
+            background: rgba(9, 21, 47, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(22px);
+            box-shadow: 0 24px 60px rgba(4, 11, 29, 0.42);
+        }
+
+        .topbar,
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .logged {
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #b7c3df;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        h1 {
+            margin: 22px 0 10px;
+            font-size: 2.3rem;
+        }
+
+        p, li {
+            color: #c0cbe5;
+            line-height: 1.7;
+        }
+
+        ul {
+            padding-left: 18px;
+            margin-bottom: 24px;
+        }
+
+        button,
+        a {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 13px 18px;
+            border-radius: 14px;
+            border: 0;
+            font: inherit;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .primary {
+            color: #ffffff;
+            background: linear-gradient(135deg, #59b4ff, #326dff);
+        }
+
+        .secondary {
+            color: #10244a;
+            background: linear-gradient(135deg, #dce8ff, #f4f7ff);
+        }
+
+        .logout {
+            color: #ffffff;
+            background: linear-gradient(135deg, #ff7b8f, #e35371);
+        }
+
+        .unauthorized {
+            display: none;
+            text-align: center;
+        }
+
+        .unauthorized.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<main class="card" id="authorizedView">
+    <div class="topbar">
+        <div class="logged" id="loggedInAs">Logged in as: User</div>
+        <div class="logged">Module: HR System</div>
+    </div>
+
+    <h1>Welcome to HR System</h1>
+    <p>Your JWT-backed SSO session is still active, so this HR area opened without another login prompt.</p>
+    <ul>
+        <li>Employee profile access remains available through the same session.</li>
+        <li>Attendance and leave actions share the common token.</li>
+        <li>This visit is added to the session activity report.</li>
+    </ul>
+
+    <div class="actions">
+        <a class="secondary" id="backDashboardLink" href="/new/dashboard">Back to Dashboard</a>
+        <a class="primary" id="reportsLink" href="/new/reports">Open Reports</a>
+        <button class="logout" id="logoutBtn" type="button">Logout</button>
+    </div>
+</main>
+
+<main class="card unauthorized" id="unauthorizedView">
+    <h1>Unauthorized</h1>
+    <p>No valid SSO session was found for the HR module.</p>
+    <div class="actions" style="justify-content:center;">
+        <a class="primary" href="/new/new-login.html">Open New Login</a>
+        <a class="secondary" href="/index.html">Back to Gateway</a>
+    </div>
+</main>
+
+<script src="/js/sso-session.js"></script>
+<script>
+    // These controller-backed pages share one helper so token recovery and logout reporting stay consistent.
+    const session = window.BhelSso.getSession();
+    const authorizedView = document.getElementById("authorizedView");
+    const unauthorizedView = document.getElementById("unauthorizedView");
+
+    // Fail closed in the browser when the shared SSO state cannot be restored.
+    if (!session) {
+        authorizedView.style.display = "none";
+        unauthorizedView.classList.add("visible");
+    } else {
+        window.BhelSso.trackPage("HR System");
+        window.BhelSso.renderLoggedInAs("#loggedInAs");
+        document.getElementById("backDashboardLink").href = window.BhelSso.buildSecuredUrl("/new/dashboard");
+        document.getElementById("reportsLink").href = window.BhelSso.buildSecuredUrl("/new/reports");
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            window.BhelSso.logoutAndReport("/index.html");
+        });
+    }
+</script>
+</body>
+</html>

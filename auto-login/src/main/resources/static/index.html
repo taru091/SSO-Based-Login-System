@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise SSO Gateway</title>
+    <style>
+        :root {
+            --bg-top: #0b1736;
+            --bg-bottom: #25124c;
+            --bg-mid: #151f49;
+            --panel-bg: rgba(13, 22, 46, 0.56);
+            --panel-border: rgba(255, 255, 255, 0.14);
+            --text-main: #f7f9ff;
+            --text-muted: #b7c2e0;
+            --text-strong: #ffffff;
+            --accent-orange: #ff8a2a;
+            --accent-orange-glow: rgba(255, 138, 42, 0.42);
+            --accent-green: #1fce88;
+            --accent-green-glow: rgba(31, 206, 136, 0.38);
+            --shadow-soft: 0 28px 70px rgba(6, 11, 28, 0.42);
+            --shadow-card: 0 20px 45px rgba(7, 12, 31, 0.35);
+            --radius-xl: 28px;
+            --radius-lg: 22px;
+            --radius-md: 18px;
+            --transition: 220ms ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            color: var(--text-main);
+            font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Aptos", "Bahnschrift", "Trebuchet MS", sans-serif;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(87, 132, 255, 0.35), transparent 32%),
+                radial-gradient(circle at 82% 18%, rgba(180, 72, 255, 0.22), transparent 26%),
+                radial-gradient(circle at 78% 82%, rgba(51, 212, 154, 0.12), transparent 22%),
+                linear-gradient(145deg, var(--bg-top), var(--bg-mid), var(--bg-bottom));
+            background-size: 140% 140%, 130% 130%, 130% 130%, 220% 220%;
+            animation: backgroundShift 18s ease-in-out infinite;
+            overflow: hidden;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            border-radius: 999px;
+            filter: blur(14px);
+            opacity: 0.4;
+            pointer-events: none;
+            animation: orbFloat 14s ease-in-out infinite;
+        }
+
+        body::before {
+            width: 280px;
+            height: 280px;
+            top: -60px;
+            right: -70px;
+            background: linear-gradient(135deg, rgba(118, 94, 255, 0.65), rgba(59, 196, 255, 0.1));
+        }
+
+        body::after {
+            width: 220px;
+            height: 220px;
+            bottom: -60px;
+            left: -45px;
+            background: linear-gradient(135deg, rgba(255, 164, 76, 0.4), rgba(255, 255, 255, 0.05));
+            animation-duration: 18s;
+            animation-direction: alternate;
+        }
+
+        .portal-shell {
+            width: min(100%, 980px);
+            position: relative;
+            animation: fadeInUp 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        .portal-card {
+            position: relative;
+            overflow: hidden;
+            padding: 44px;
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .portal-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.12), transparent 35%, rgba(255, 255, 255, 0.04));
+            pointer-events: none;
+        }
+
+        .portal-card::after {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.18), transparent 28%, transparent 72%, rgba(110, 149, 255, 0.22));
+            -webkit-mask:
+                linear-gradient(#000 0 0) content-box,
+                linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6cc7ff, #8d7dff);
+            box-shadow: 0 0 16px rgba(108, 199, 255, 0.7);
+        }
+
+        .hero {
+            margin-top: 24px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2.3rem, 5vw, 4rem);
+            line-height: 1;
+            letter-spacing: -0.04em;
+            font-weight: 760;
+            color: var(--text-strong);
+            text-wrap: balance;
+            text-shadow: 0 8px 30px rgba(12, 18, 42, 0.38);
+        }
+
+        .subtitle {
+            margin: 14px 0 0;
+            max-width: 560px;
+            color: var(--text-muted);
+            font-size: clamp(1rem, 2vw, 1.15rem);
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.6fr 0.95fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+
+        .button-stack {
+            display: grid;
+            gap: 18px;
+        }
+
+        .portal-button {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            width: 100%;
+            padding: 22px 24px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--radius-lg);
+            color: #ffffff;
+            cursor: pointer;
+            text-align: left;
+            transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition), background var(--transition);
+            box-shadow: var(--shadow-card);
+            isolation: isolate;
+        }
+
+        .portal-button:hover,
+        .portal-button:focus-visible {
+            transform: translateY(-4px) scale(1.02);
+            outline: none;
+        }
+
+        .portal-button:active {
+            transform: translateY(0) scale(0.99);
+        }
+
+        .portal-button::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 18%, rgba(255, 255, 255, 0.24) 50%, transparent 82%);
+            transform: translateX(-130%);
+            transition: transform 520ms ease;
+            z-index: -1;
+        }
+
+        .portal-button:hover::before,
+        .portal-button:focus-visible::before {
+            transform: translateX(130%);
+        }
+
+        .portal-button::after {
+            content: "";
+            position: absolute;
+            inset: auto 12% -18px;
+            height: 28px;
+            border-radius: 999px;
+            filter: blur(18px);
+            opacity: 0;
+            transition: opacity var(--transition), transform var(--transition);
+            z-index: -2;
+        }
+
+        .portal-button.old {
+            background: linear-gradient(135deg, rgba(255, 145, 56, 0.95), rgba(203, 89, 20, 0.92));
+        }
+
+        .portal-button.old::after {
+            background: var(--accent-orange-glow);
+        }
+
+        .portal-button.old:hover,
+        .portal-button.old:focus-visible {
+            box-shadow: 0 18px 40px var(--accent-orange-glow), 0 0 0 1px rgba(255, 226, 197, 0.2);
+            border-color: rgba(255, 196, 142, 0.55);
+        }
+
+        .portal-button.new {
+            background: linear-gradient(135deg, rgba(39, 213, 145, 0.96), rgba(5, 140, 101, 0.94));
+        }
+
+        .portal-button.new::after {
+            background: var(--accent-green-glow);
+        }
+
+        .portal-button.new:hover,
+        .portal-button.new:focus-visible {
+            box-shadow: 0 18px 40px var(--accent-green-glow), 0 0 0 1px rgba(209, 255, 236, 0.18);
+            border-color: rgba(140, 255, 208, 0.5);
+        }
+
+        .portal-button:hover::after,
+        .portal-button:focus-visible::after {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+
+        .button-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .button-label {
+            font-size: 1.18rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-strong);
+        }
+
+        .button-note {
+            opacity: 0.92;
+            font-size: 0.94rem;
+        }
+
+        .button-icon {
+            width: 54px;
+            height: 54px;
+            flex-shrink: 0;
+            padding: 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform var(--transition), background var(--transition), box-shadow var(--transition);
+        }
+
+        .button-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .portal-button:hover .button-icon,
+        .portal-button:focus-visible .button-icon {
+            transform: rotate(-6deg) scale(1.06);
+            background: rgba(255, 255, 255, 0.22);
+            box-shadow: 0 10px 24px rgba(255, 255, 255, 0.12);
+        }
+
+        .info-panel {
+            display: grid;
+            gap: 16px;
+        }
+
+        .info-card {
+            padding: 22px;
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: var(--shadow-card);
+            animation: fadeInUp 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        .button-stack .portal-button:nth-child(1) {
+            animation: fadeInUp 820ms cubic-bezier(0.2, 0.8, 0.2, 1) 100ms both;
+        }
+
+        .button-stack .portal-button:nth-child(2) {
+            animation: fadeInUp 820ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both;
+        }
+
+        .info-panel .info-card:nth-child(1) {
+            animation-delay: 220ms;
+        }
+
+        .info-panel .info-card:nth-child(2) {
+            animation-delay: 300ms;
+        }
+
+        .info-title {
+            margin: 0 0 8px;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .info-text {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.65;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-main);
+            font-size: 0.92rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ffad4d;
+            box-shadow: 0 0 14px rgba(255, 173, 77, 0.65);
+        }
+
+        .status-pill.active .status-dot {
+            background: #29d68c;
+            box-shadow: 0 0 14px rgba(41, 214, 140, 0.72);
+        }
+
+        .helper-note {
+            margin-top: 22px;
+            color: rgba(220, 228, 255, 0.8);
+            font-size: 0.88rem;
+            line-height: 1.55;
+        }
+
+        code {
+            font-family: "Cascadia Code", "Consolas", monospace;
+            font-size: 0.95em;
+        }
+
+        @keyframes backgroundShift {
+            0% {
+                background-position: 0% 0%, 100% 0%, 60% 100%, 0% 50%;
+            }
+            50% {
+                background-position: 18% 12%, 78% 18%, 42% 88%, 100% 50%;
+            }
+            100% {
+                background-position: 0% 0%, 100% 0%, 60% 100%, 0% 50%;
+            }
+        }
+
+        @keyframes orbFloat {
+            0%,
+            100% {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+            50% {
+                transform: translate3d(16px, 18px, 0) scale(1.06);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 860px) {
+            .portal-card {
+                padding: 32px 22px;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 16px;
+            }
+
+            .portal-card {
+                padding: 24px 18px;
+                border-radius: 24px;
+            }
+
+            .portal-button {
+                padding: 18px;
+            }
+
+            .button-label {
+                font-size: 1.02rem;
+            }
+
+            .button-note,
+            .info-text {
+                font-size: 0.9rem;
+            }
+
+            .button-icon {
+                width: 48px;
+                height: 48px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="portal-shell">
+    <section class="portal-card" aria-labelledby="portal-title">
+        <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Unified Enterprise Access
+        </div>
+
+        <header class="hero">
+            <h1 id="portal-title">Enterprise SSO Gateway</h1>
+            <p class="subtitle">Login once, access everywhere</p>
+        </header>
+
+        <div class="content-grid">
+            <section class="button-stack" aria-label="Portal navigation">
+                <button class="portal-button old" type="button" id="oldSystemBtn" onclick="goOld()">
+                    <span class="button-copy">
+                        <span class="button-label">Previous Web (Old System)</span>
+                        <span class="button-note">Continue with the legacy login entry point</span>
+                    </span>
+                    <span class="button-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M13 4L5 12L13 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M6 12H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                </button>
+
+                <button class="portal-button new" type="button" id="newSystemBtn">
+                    <span class="button-copy">
+                        <span class="button-label">Current Web (New System)</span>
+                        <span class="button-note">Enter directly using your stored secure session</span>
+                    </span>
+                    <span class="button-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M5 12L10 17L20 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                </button>
+            </section>
+
+            <aside class="info-panel">
+                <section class="info-card">
+                    <div class="status-pill" id="tokenStatus">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span>No active session detected</span>
+                    </div>
+                    <p class="helper-note">
+                        The current portal checks <code>localStorage</code> for a saved JWT and opens the new dashboard automatically when a token is available.
+                    </p>
+                </section>
+
+                <section class="info-card">
+                    <h2 class="info-title">Sample Token Storage</h2>
+                    <p class="info-text">
+                        The new system uses a JWT stored in <code>localStorage</code> so users can return to the dashboard without logging in again.
+                    </p>
+                </section>
+            </aside>
+        </div>
+    </section>
+</main>
+
+<script>
+    const TOKEN_KEY = "token";
+    const DEBUG_PREFIX = "[Enterprise SSO Gateway]";
+
+    function logInfo(message, details) {
+        if (details !== undefined) {
+            console.info(`${DEBUG_PREFIX} ${message}`, details);
+            return;
+        }
+
+        console.info(`${DEBUG_PREFIX} ${message}`);
+    }
+
+    function logError(message, details) {
+        if (details !== undefined) {
+            console.error(`${DEBUG_PREFIX} ${message}`, details);
+            return;
+        }
+
+        console.error(`${DEBUG_PREFIX} ${message}`);
+    }
+
+    // The legacy path intentionally starts a separate login experience.
+    window.goOld = function () {
+        console.log("Button clicked");
+        console.log("Opening Old Login Page");
+        logInfo("Redirecting to old system login page", {
+            url: "/old/old-login.html"
+        });
+        window.location.href = "/old/old-login.html";
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const oldSystemBtn = document.getElementById("oldSystemBtn");
+        const newSystemBtn = document.getElementById("newSystemBtn");
+        const tokenStatus = document.getElementById("tokenStatus");
+
+        // The status pill is derived from the browser session, not from a backend heartbeat.
+        function updateTokenStatus() {
+            const token = localStorage.getItem(TOKEN_KEY);
+            const statusText = token ? "Active session available" : "No active session detected";
+
+            tokenStatus.classList.toggle("active", Boolean(token));
+            tokenStatus.querySelector("span:last-child").textContent = statusText;
+            logInfo("Token status updated", { hasToken: Boolean(token) });
+        }
+
+        // The new flow can skip login entirely when the browser already holds a JWT.
+        function goNew() {
+            const token = localStorage.getItem(TOKEN_KEY);
+
+            if (token) {
+                logInfo("Existing token found, redirecting to new dashboard", {
+                    tokenPreview: `${token.slice(0, 18)}...`
+                });
+                window.location.href = "/new/dashboard.html";
+                return;
+            }
+
+            logInfo("No active SSO session found, opening the new login page");
+            window.location.href = "/new/new-login.html";
+        }
+
+        if (!oldSystemBtn || !newSystemBtn || !tokenStatus) {
+            logError("Portal button binding failed", {
+                hasOldButton: Boolean(oldSystemBtn),
+                hasNewButton: Boolean(newSystemBtn),
+                hasTokenStatus: Boolean(tokenStatus)
+            });
+            return;
+        }
+
+        logInfo("Portal buttons initialized", {
+            oldButtonId: oldSystemBtn.id,
+            newButtonId: newSystemBtn.id
+        });
+
+        newSystemBtn.addEventListener("click", goNew);
+
+        window.addEventListener("error", (event) => {
+            logError("Unhandled window error", {
+                message: event.message,
+                source: event.filename,
+                line: event.lineno,
+                column: event.colno
+            });
+        });
+
+        window.addEventListener("unhandledrejection", (event) => {
+            logError("Unhandled promise rejection", event.reason);
+        });
+
+        updateTokenStatus();
+    });
+</script>
+</body>
+</html>
